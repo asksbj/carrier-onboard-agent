@@ -55,16 +55,36 @@ Every failed sandbox or validation call is normalized into `CanonicalError` befo
 
 ## 4. Mapping Config DSL (`CarrierMappingConfig`)
 
-The Agent **never generates executable Python code**. Instead, it outputs a declarative JSON/YAML configuration validated by Pydantic v2 before execution.
+The Agent **never generates executable Python code**. It produces a declarative,
+JSON-serializable configuration that is validated before deterministic execution. M1-003.1
+implements the typed contract and structural JSON loading only; semantic validation and mapping
+execution remain separate deterministic stages.
 
-* **Carrier-Level Config**: `carrier_code`, `base_url`, `auth` (`bearer | hmac_sha256 | custom_header` + credential placeholder such as `env:CARRIER_API_KEY`, never plaintext secrets).
-* **Operation-Level Mapping (`operations[op_name]`)**:
-  * `method` & `path_template` (e.g., `POST /v2/shipments/{shipment_id}/label`)
-  * `content_type` (`application/json | application/xml | application/x-www-form-urlencoded`)
-  * `headers` (static headers and signature placeholders)
-  * `request_mapping`: Target path mapped from canonical source path with whitelisted transformers (`unit_convert`, `date_format`, `upper`, `default`, `enum_map`).
-  * `response_mapping`: Canonical field extracted via JSONPath / XPath.
-  * `error_detection`: Rules to catch silent/pseudo-200 business errors (e.g., `success_expr` or `error_code_path`).
+* **Carrier-Level Config**: `carrier_code`, an HTTP(S) `base_url`, environment-reference-only
+  authentication (`bearer | hmac_sha256 | custom_header`), and a nonempty partial mapping of the
+  four approved operations. Onboarding acceptance still requires all four operations.
+* **Operation-Level Config**:
+  * An approved HTTP method and structurally restricted relative `path_template`.
+  * Explicit request `content_type` (`application/json`, `application/xml`, or
+    `application/x-www-form-urlencoded`) and independent response format (`json` or `xml`).
+  * Static headers or the restricted `env:NAME` and `{signature}` placeholders; sensitive headers
+    cannot contain raw credentials or signatures.
+  * Ordered request and response rule lists. A typed field rule maps exactly one source or JSON
+    literal to a target and applies ordered transformers. A typed collection rule maps items using
+    field rules only; nested collections are forbidden.
+  * Exactly six transformer configurations: `upper`, `unit_convert`, `date_format`, `default`,
+    `enum_map`, and restricted scalar `cast`. Transformers are declarative; no arbitrary expression
+    or class execution is permitted.
+  * Structured error detection uses optional extraction paths and a typed success predicate with
+    `eq | ne | in | exists | not_exists` operators.
+* **Path Boundary**: M1-003.1 checks nonblank bounded source paths, JSON-Pointer-shaped target
+  paths and target depth, but does not resolve them. Restricted JSONPath/XPath syntax, RFC 6901
+  escaping, canonical field existence, scope, and target-conflict checks belong to M1-003.2.
+* **Loading and Safety**: M1-003 accepts JSON strings only; YAML is deferred. Loading rejects
+  duplicate keys, nonfinite numbers, malformed/oversized/deep inputs, excessive parsed nodes,
+  unknown fields and variants, and returns sanitized bounded failures. Per-operation rules and
+  per-field transformers are explicitly capped. Structurally valid configuration is not yet
+  semantically validated or safe for execution.
 
 ---
 
