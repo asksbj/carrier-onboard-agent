@@ -588,7 +588,7 @@ def _check_parsed_nodes(document: Any) -> None:
 
 
 def load_config(raw_json: str) -> CarrierMappingConfig:
-    """Parse and structurally validate untrusted JSON mapping configuration."""
+    """Parse and fully validate untrusted JSON mapping configuration."""
 
     if not isinstance(raw_json, str):
         raise ConfigurationError(
@@ -627,9 +627,13 @@ def load_config(raw_json: str) -> CarrierMappingConfig:
         ) from None
     _check_parsed_nodes(document)
     try:
-        return CarrierMappingConfig.model_validate(document)
-    except ValidationError:
+        config = CarrierMappingConfig.model_validate(document)
+        from carrier_onboard.mapping.validation import _validate_semantics
+
+        _validate_semantics(config)
+    except (ValidationError, ValueError, TypeError):
         raise ConfigurationError(
             ConfigurationErrorCode.INVALID_CONFIG,
-            "Configuration does not satisfy the structural mapping contract.",
+            "Configuration does not satisfy the structural or semantic mapping contract.",
         ) from None
+    return config

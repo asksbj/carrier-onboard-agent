@@ -29,6 +29,7 @@ from carrier_onboard.mapping.models import (
     UpperTransformer,
     load_config,
 )
+from carrier_onboard.mapping.validation import validate_config
 
 __all__ = [
     "AuthConfig",
@@ -61,4 +62,5 @@ __all__ = [
     "UnitValue",
     "UpperTransformer",
     "load_config",
+    "validate_config",
 ]
