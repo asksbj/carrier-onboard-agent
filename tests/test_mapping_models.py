@@ -57,6 +57,19 @@ def carrier_config(**overrides: Any) -> dict[str, Any]:
     return config
 
 
+def semantic_carrier_config(**overrides: Any) -> dict[str, Any]:
+    config = carrier_config(
+        operations={
+            "create_shipment": operation(
+                path_template="/v2/shipments/{reference_id}",
+                request_mapping=[field_rule(source="$.reference_id")],
+            )
+        }
+    )
+    config.update(overrides)
+    return config
+
+
 def test_public_api_exports_resolve() -> None:
     assert mapping.__all__
     assert all(getattr(mapping, name) is not None for name in mapping.__all__)
@@ -548,7 +561,7 @@ def test_operation_rule_limit_counts_collection_items_cumulatively() -> None:
 
 
 def test_load_config_accepts_only_string_and_validates_structure() -> None:
-    raw = json.dumps(carrier_config())
+    raw = json.dumps(semantic_carrier_config())
     assert load_config(raw).carrier_code == "demo"
 
     unsupported_inputs: list[object] = [b"{}", {}, None, 1]
@@ -577,7 +590,7 @@ def test_load_config_rejects_malformed_duplicate_and_nonfinite_json(raw: str) ->
 
 
 def test_load_config_enforces_utf8_byte_size_and_encoding() -> None:
-    valid = json.dumps(carrier_config(), separators=(",", ":"))
+    valid = json.dumps(semantic_carrier_config(), separators=(",", ":"))
     exact_limit = valid + " " * (MAX_RAW_JSON_BYTES - len(valid.encode()))
     assert len(exact_limit.encode()) == MAX_RAW_JSON_BYTES
     assert load_config(exact_limit).carrier_code == "demo"
