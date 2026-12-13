@@ -5,7 +5,9 @@ description = "AI-powered carrier integration and sandbox verification."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "defusedxml>=0.7,<1",
     "pydantic>=2,<3",
+    "python-jsonpath>=2.3,<3",
 ]
 
 [build-system]
