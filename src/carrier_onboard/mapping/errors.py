@@ -36,3 +36,24 @@ class TransformerError(ValueError):
         self.transformer_type = transformer_type
         self.message = message[:200]
         super().__init__(self.message)
+
+
+class ExecutionErrorCode(StrEnum):
+    INVALID_INPUT = "invalid_input"
+    INVALID_OPERATION = "invalid_operation"
+    INVALID_REQUEST = "invalid_request"
+    PARSING_FAILURE = "parsing_failure"
+    PATH_FAILURE = "path_failure"
+    TRANSFORMER_FAILURE = "transformer_failure"
+    POLICY_FAILURE = "policy_failure"
+    CANONICAL_VALIDATION = "canonical_validation"
+    RESOURCE_LIMIT = "resource_limit"
+
+
+class ExecutionError(ValueError):
+    """Bounded, sanitized failure raised by a public mapping execution boundary."""
+
+    def __init__(self, code: ExecutionErrorCode, message: str) -> None:
+        self.code = code
+        self.message = message[:200]
+        super().__init__(self.message)

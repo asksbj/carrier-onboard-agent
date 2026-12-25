@@ -16,6 +16,7 @@ from pydantic_core import SchemaValidator
 from carrier_onboard.canonical import (
     CancelShipmentRequest,
     CancelShipmentResponse,
+    CanonicalRequest,
     CreateShipmentRequest,
     CreateShipmentResponse,
     DimensionUnit,
@@ -59,7 +60,11 @@ _PATH_PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 _SIGNED_INTEGER = re.compile(r"[+-]?[0-9]+\Z")
 _DECIMAL_FLOAT = re.compile(r"[+-]?(?:(?:[0-9]+(?:\.[0-9]*)?)|(?:\.[0-9]+))(?:[eE][+-]?[0-9]+)?\Z")
 
-_OPERATION_MODELS: dict[str, tuple[type[BaseModel], type[BaseModel]]] = {
+type CanonicalResponse = (
+    CreateShipmentResponse | GetLabelResponse | TrackParcelResponse | CancelShipmentResponse
+)
+
+_OPERATION_MODELS: dict[str, tuple[type[CanonicalRequest], type[CanonicalResponse]]] = {
     "create_shipment": (CreateShipmentRequest, CreateShipmentResponse),
     "get_label": (GetLabelRequest, GetLabelResponse),
     "track_parcel": (TrackParcelRequest, TrackParcelResponse),

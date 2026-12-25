@@ -1,6 +1,7 @@
 import copy
 import json
 import re
+from collections.abc import Callable
 from typing import Any, Final, cast
 from xml.etree.ElementTree import Element
 
@@ -25,6 +26,10 @@ _XML_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_.-]*\Z")
 
 class PathError(ValueError):
     """Bounded internal path, parsing, or write failure."""
+
+
+class PathLimitError(PathError):
+    """A parsed document or selected collection exceeded its resource budget."""
 
 
 def parse_json_path(path: str) -> tuple[str | int, ...]:
@@ -112,7 +117,10 @@ def _decode_jsonpath_member(body: str, quote: str) -> str:
 
 
 def resolve_json_field(document: Any, path: str) -> Any:
-    parse_json_path(path)
+    tokens = parse_json_path(path)
+    # jsonpath treats string documents as serialized JSON, even for parsed item values.
+    if isinstance(document, str):
+        return MISSING if tokens else document
     try:
         matches = jsonpath.findall(path, document, strict=True)
     except Exception:
@@ -129,7 +137,7 @@ def resolve_json_collection(document: Any, path: str) -> list[Any]:
     if value is MISSING or not isinstance(value, list):
         raise PathError("Collection path must select one array.")
     if len(value) > MAX_COLLECTION_ITEMS:
-        raise PathError("Collection exceeds the item limit.")
+        raise PathLimitError("Collection exceeds the item limit.")
     return value
 
 
@@ -137,10 +145,10 @@ def parse_xml_document(raw_xml: str) -> Element:
     if not isinstance(raw_xml, str):
         raise PathError("XML input must be text.")
     if len(raw_xml) > MAX_RAW_RESPONSE_BYTES:
-        raise PathError("XML input exceeds the response limit.")
+        raise PathLimitError("XML input exceeds the response limit.")
     try:
         if len(raw_xml.encode("utf-8")) > MAX_RAW_RESPONSE_BYTES:
-            raise PathError("XML input exceeds the response limit.")
+            raise PathLimitError("XML input exceeds the response limit.")
     except UnicodeEncodeError:
         raise PathError("XML input is not valid UTF-8 text.") from None
     try:
@@ -163,9 +171,9 @@ def _validate_xml_tree_limits(root: Element) -> None:
         element, depth = pending.pop()
         count += 1
         if count > MAX_PARSED_NODES:
-            raise PathError("XML exceeds the parsed node limit.")
+            raise PathLimitError("XML exceeds the parsed node limit.")
         if depth > MAX_INPUT_DEPTH:
-            raise PathError("XML exceeds the nesting limit.")
+            raise PathLimitError("XML exceeds the nesting limit.")
         pending.extend((child, depth + 1) for child in element)
 
 
@@ -226,7 +234,7 @@ def resolve_xml_collection(
     if attribute is not None:
         raise PathError("Collection XPath must select elements.")
     if len(nodes) > MAX_COLLECTION_ITEMS:
-        raise PathError("Collection exceeds the item limit.")
+        raise PathLimitError("Collection exceeds the item limit.")
     return nodes
 
 
@@ -264,9 +272,24 @@ def write_json_pointer(document: dict[str, Any], pointer: str, value: Any) -> di
         copied_value = copy.deepcopy(value)
     except Exception:
         raise PathError("Target write could not create a defensive copy.") from None
-    current: dict[str, Any] = result
+    _insert_pointer(result, tokens, copied_value)
+    return result
+
+
+def _insert_pointer(
+    current: dict[str, Any],
+    tokens: tuple[str, ...],
+    value: object,
+    *,
+    copy_value: bool = False,
+    reserve: Callable[[str, bool, object], None] | None = None,
+) -> None:
+    """Insert into an exclusively owned tree, reserving space for new members."""
+
     for token in tokens[:-1]:
         if token not in current:
+            if reserve:
+                reserve(token, bool(current), {})
             current[token] = {}
         child = current[token]
         if not isinstance(child, dict):
@@ -275,5 +298,6 @@ def write_json_pointer(document: dict[str, Any], pointer: str, value: Any) -> di
     final = tokens[-1]
     if final in current:
         raise PathError("Target write would overwrite an existing value.")
-    current[final] = copied_value
-    return result
+    if reserve:
+        reserve(final, bool(current), value)
+    current[final] = copy.deepcopy(value) if copy_value else value

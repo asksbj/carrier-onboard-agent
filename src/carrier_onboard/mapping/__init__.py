@@ -1,4 +1,11 @@
-from carrier_onboard.mapping.errors import ConfigurationError, ConfigurationErrorCode
+from carrier_onboard.mapping.engine import detect_error, map_request, map_response
+from carrier_onboard.mapping.error_detection import DetectionOutcome, DetectionStatus
+from carrier_onboard.mapping.errors import (
+    ConfigurationError,
+    ConfigurationErrorCode,
+    ExecutionError,
+    ExecutionErrorCode,
+)
 from carrier_onboard.mapping.models import (
     AuthConfig,
     BearerAuth,
@@ -43,9 +50,13 @@ __all__ = [
     "CustomHeaderAuth",
     "DateFormatTransformer",
     "DefaultTransformer",
+    "DetectionOutcome",
+    "DetectionStatus",
     "EnumMapPair",
     "EnumMapTransformer",
     "ErrorDetectionConfig",
+    "ExecutionError",
+    "ExecutionErrorCode",
     "FieldRule",
     "HmacSha256Auth",
     "HttpMethod",
@@ -61,6 +72,9 @@ __all__ = [
     "UnitSource",
     "UnitValue",
     "UpperTransformer",
+    "detect_error",
     "load_config",
+    "map_request",
+    "map_response",
     "validate_config",
 ]
