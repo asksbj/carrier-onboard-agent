@@ -29,6 +29,7 @@ from carrier_onboard.mapping.errors import ConfigurationError, ConfigurationErro
 from carrier_onboard.mapping.models import (
     MAX_INPUT_DEPTH,
     MAX_PARSED_NODES,
+    MAX_PATH_LENGTH,
     MAX_RAW_JSON_BYTES,
     CarrierMappingConfig,
     CastTransformer,
@@ -594,7 +595,11 @@ def _validate_known_cast(state: _TypeState, target: str) -> None:
         compatible = (
             (isinstance(value, int) and not isinstance(value, bool))
             or (isinstance(value, float) and math.isfinite(value) and value.is_integer())
-            or (isinstance(value, str) and bool(_SIGNED_INTEGER.fullmatch(value)))
+            or (
+                isinstance(value, str)
+                and len(value) <= MAX_PATH_LENGTH
+                and bool(_SIGNED_INTEGER.fullmatch(value))
+            )
         )
     elif target == "float":
         compatible = _is_float_cast_literal(value)
@@ -612,6 +617,8 @@ def _is_float_cast_literal(value: object) -> bool:
     if isinstance(value, (int, float)):
         return not isinstance(value, float) or math.isfinite(value)
     if not isinstance(value, str):
+        return False
+    if len(value) > MAX_PATH_LENGTH:
         return False
     if not _DECIMAL_FLOAT.fullmatch(value):
         return False
