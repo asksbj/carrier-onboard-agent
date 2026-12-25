@@ -417,6 +417,30 @@ def test_known_float_cast_literals_follow_exact_numeric_syntax(literal: str) -> 
     assert_semantic_error(payload)
 
 
+@pytest.mark.parametrize(
+    ("target_type", "boundary", "over_limit"),
+    [
+        ("int", "1" * 512, "1" * 513),
+        ("float", "0." + "0" * 510, "0." + "0" * 511),
+    ],
+)
+def test_static_cast_validation_matches_runtime_numeric_string_limit(
+    target_type: str, boundary: str, over_limit: str
+) -> None:
+    payload = valid_config()
+    field = {
+        "type": "field",
+        "value": boundary,
+        "target": "/value",
+        "transformers": [{"type": "cast", "target_type": target_type}],
+    }
+    payload["operations"]["create_shipment"]["request_mapping"] = [field]
+    validate_config(CarrierMappingConfig.model_validate(payload))
+
+    field["value"] = over_limit
+    assert_semantic_error(payload)
+
+
 def test_known_valid_cast_and_date_literals_are_accepted() -> None:
     payload = valid_config()
     payload["operations"]["create_shipment"]["request_mapping"] = [
