@@ -11,12 +11,13 @@ The detailed system boundary and frozen contracts are documented in
 
 ## Current status
 
-The repository currently provides only the Python engineering foundation: an installable typed
-package, locked development dependencies, deterministic linting, formatting, type checking and
-tests, plus CI configuration.
+The Python package provides canonical request and response models for shipment creation,
+label retrieval, tracking and cancellation. The deterministic [mapping DSL](docs/MAPPING_DSL.md)
+validates JSON configurations, maps requests to dictionaries, detects carrier business errors
+and converts JSON or XML responses into canonical models. Try the offline example after setup.
 
-Carrier schemas, mapping configuration, sandbox execution, LangGraph agent workflows, carrier
-integrations, and LLM evaluations are planned but are not implemented yet.
+HTTP transport, signing, sandbox verification, carrier integrations, LangGraph workflows and
+LLM evaluations are planned.
 
 ## Prerequisites
 

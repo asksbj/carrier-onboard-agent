@@ -1,0 +1,86 @@
+{
+  "carrier_code": "TEST",
+  "base_url": "https://parcel.example",
+  "auth": {"type": "bearer", "credential": "env:PARCEL_TOKEN"},
+  "operations": {
+    "create_shipment": {
+      "method": "POST",
+      "path_template": "/shipments",
+      "content_type": "application/json",
+      "request_mapping": [
+        {"type": "field", "source": "$.reference_id", "target": "/ref"},
+        {"type": "field", "source": "$.recipient", "target": "/destination"},
+        {
+          "type": "collection", "source": "$.parcels", "target": "/packages",
+          "item_mapping": [
+            {
+              "type": "field", "source": "$.weight", "target": "/oz",
+              "transformers": [
+                {"type": "unit_convert", "from_unit": {"source": "$.weight_unit"}, "to_unit": "oz"}
+              ]
+            }
+          ]
+        }
+      ],
+      "response_mapping": [
+        {"type": "field", "source": "$.id", "target": "/shipment_id"},
+        {"type": "field", "source": "$.state", "target": "/status"},
+        {"type": "field", "source": "$.price", "target": "/total_charge"}
+      ]
+    },
+    "get_label": {
+      "method": "POST",
+      "path_template": "/labels",
+      "content_type": "application/json",
+      "request_mapping": [
+        {"type": "field", "source": "$.shipment_id", "target": "/id"},
+        {"type": "field", "source": "$.label_format", "target": "/format"},
+        {"type": "field", "source": "$.rate_id", "target": "/rate", "on_null": "omit"}
+      ],
+      "response_mapping": [
+        {"type": "field", "source": "$.url", "target": "/label_url"},
+        {"type": "field", "source": "$.format", "target": "/label_format"},
+        {"type": "field", "source": "$.tracking", "target": "/tracking_number"}
+      ],
+      "error_detection": {
+        "success_expr": {"source": "$.ok", "operator": "eq", "value": true},
+        "error_code_path": "$.code",
+        "error_message_path": "$.message"
+      }
+    },
+    "track_parcel": {
+      "method": "POST",
+      "path_template": "/tracking",
+      "content_type": "application/json",
+      "response_format": "xml",
+      "request_mapping": [
+        {"type": "field", "source": "$.tracking_number", "target": "/tracking"}
+      ],
+      "response_mapping": [
+        {"type": "field", "source": "/parcel/@tracking", "target": "/tracking_number"},
+        {"type": "field", "source": "/parcel/state", "target": "/canonical_status"},
+        {
+          "type": "collection", "source": "/parcel/event", "target": "/events",
+          "item_mapping": [
+            {"type": "field", "source": "./time", "target": "/timestamp"},
+            {"type": "field", "source": "./status", "target": "/raw_status"}
+          ]
+        }
+      ]
+    },
+    "cancel_shipment": {
+      "method": "POST",
+      "path_template": "/cancellations",
+      "content_type": "application/json",
+      "request_mapping": [
+        {"type": "field", "source": "$.shipment_id", "target": "/id", "on_null": "omit"},
+        {"type": "field", "source": "$.tracking_number", "target": "/tracking", "on_null": "omit"}
+      ],
+      "response_mapping": [
+        {"type": "field", "source": "$.voided", "target": "/cancelled"},
+        {"type": "field", "source": "$.refund", "target": "/refund_status"},
+        {"type": "field", "source": "$.note", "target": "/message"}
+      ]
+    }
+  }
+}

@@ -56,9 +56,9 @@ Every failed sandbox or validation call is normalized into `CanonicalError` befo
 ## 4. Mapping Config DSL (`CarrierMappingConfig`)
 
 The Agent **never generates executable Python code**. It produces a declarative,
-JSON-serializable configuration that is validated before deterministic execution. M1-003.1
-implements the typed contract and structural JSON loading only; semantic validation and mapping
-execution remain separate deterministic stages.
+JSON-serializable configuration that is validated before deterministic execution. The
+[mapping package](MAPPING_DSL.md) implements structural and semantic validation, request and
+response mapping, and business error detection.
 
 * **Carrier-Level Config**: `carrier_code`, an HTTP(S) `base_url`, environment-reference-only
   authentication (`bearer | hmac_sha256 | custom_header`), and a nonempty partial mapping of the
@@ -77,14 +77,15 @@ execution remain separate deterministic stages.
     or class execution is permitted.
   * Structured error detection uses optional extraction paths and a typed success predicate with
     `eq | ne | in | exists | not_exists` operators.
-* **Path Boundary**: M1-003.1 checks nonblank bounded source paths, JSON-Pointer-shaped target
-  paths and target depth, but does not resolve them. Restricted JSONPath/XPath syntax, RFC 6901
-  escaping, canonical field existence, scope, and target-conflict checks belong to M1-003.2.
+* **Path Boundary**: Validation checks path lengths, target depth, restricted JSONPath/XPath
+  syntax, RFC 6901 escaping, canonical field existence, scope and target conflicts.
+  Execution resolves source values and writes object members.
 * **Loading and Safety**: M1-003 accepts JSON strings only; YAML is deferred. Loading rejects
   duplicate keys, nonfinite numbers, malformed/oversized/deep inputs, excessive parsed nodes,
   unknown fields and variants, and returns sanitized bounded failures. Per-operation rules and
-  per-field transformers are explicitly capped. Structurally valid configuration is not yet
-  semantically validated or safe for execution.
+  per-field transformers are explicitly capped. Each public execution entry point revalidates
+  a defensive configuration snapshot. Response mapping checks business errors before mapping
+  and validates the result against the canonical response model.
 
 ---
 
