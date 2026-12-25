@@ -1,5 +1,6 @@
 import json
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -13,9 +14,12 @@ from carrier_onboard.canonical import (
     CreateShipmentResponse,
     Dimensions,
     DimensionUnit,
+    GetLabelRequest,
     GetLabelResponse,
+    LabelFormat,
     Parcel,
     RefundStatus,
+    TrackParcelRequest,
     TrackParcelResponse,
     WeightUnit,
 )
@@ -27,6 +31,7 @@ from carrier_onboard.mapping import (
     ExecutionError,
     ExecutionErrorCode,
     detect_error,
+    load_config,
     map_request,
     map_response,
 )
@@ -108,6 +113,75 @@ def shipment_request(*, parcel_count: int = 1) -> CreateShipmentRequest:
         parcels=[parcel.model_copy(deep=True) for _ in range(parcel_count)],
         service_level="ground",
         reference_id="ref-1",
+    )
+
+
+def test_documented_carrier_maps_one_shipment_across_all_operations() -> None:
+    example = Path(__file__).resolve().parents[1] / "docs/examples/carrier.json"
+    carrier = load_config(example.read_text(encoding="utf-8"))
+
+    request = shipment_request()
+    assert map_request(carrier, "create_shipment", request) == {
+        "ref": "ref-1",
+        "destination": request.recipient.model_dump(mode="json"),
+        "packages": [{"oz": 32.0}],
+    }
+    shipment = map_response(
+        carrier,
+        "create_shipment",
+        '{"id":"S1","state":"created","price":{"amount":"4.50","currency":"USD"}}',
+    )
+    assert isinstance(shipment, CreateShipmentResponse)
+    assert shipment.shipment_id == "S1"
+    assert shipment.total_charge.model_dump(mode="json") == {"amount": "4.50", "currency": "USD"}
+
+    label_request = GetLabelRequest(
+        request_id="req-2",
+        carrier_code="TEST",
+        idempotency_key="idem-2",
+        shipment_id=shipment.shipment_id,
+        label_format=LabelFormat.PDF,
+    )
+    assert map_request(carrier, "get_label", label_request) == {"id": "S1", "format": "PDF"}
+    label = map_response(
+        carrier,
+        "get_label",
+        '{"ok":true,"url":"https://parcel.example/S1.pdf","format":"PDF","tracking":"T1"}',
+    )
+    assert isinstance(label, GetLabelResponse)
+    assert label.label_url == "https://parcel.example/S1.pdf"
+    assert label.tracking_number == "T1"
+
+    tracking_request = TrackParcelRequest(
+        request_id="req-3",
+        carrier_code="TEST",
+        idempotency_key="idem-3",
+        tracking_number=label.tracking_number,
+    )
+    assert map_request(carrier, "track_parcel", tracking_request) == {"tracking": "T1"}
+    tracking = map_response(
+        carrier,
+        "track_parcel",
+        '<parcel tracking="T1"><state>PRE_TRANSIT</state>'
+        "<event><time>2026-12-25T10:00:00Z</time><status>Label issued</status></event></parcel>",
+    )
+    assert isinstance(tracking, TrackParcelResponse)
+    assert tracking.tracking_number == label.tracking_number
+    assert [event.raw_status for event in tracking.events] == ["Label issued"]
+
+    cancellation = CancelShipmentRequest(
+        request_id="req-4",
+        carrier_code="TEST",
+        idempotency_key="idem-4",
+        shipment_id=shipment.shipment_id,
+        tracking_number=tracking.tracking_number,
+    )
+    assert map_request(carrier, "cancel_shipment", cancellation) == {"id": "S1", "tracking": "T1"}
+    result = map_response(
+        carrier, "cancel_shipment", '{"voided":true,"refund":"SUBMITTED","note":"Voided"}'
+    )
+    assert result == CancelShipmentResponse(
+        cancelled=True, refund_status=RefundStatus.SUBMITTED, message="Voided"
     )
 
 
