@@ -18,7 +18,12 @@ build-backend = "hatchling.build"
 packages = ["src/carrier_onboard"]
 
 [dependency-groups]
+sandbox = [
+    "fastapi>=0.115,<1",
+    "uvicorn>=0.34,<1",
+]
 dev = [
+    "httpx>=0.28.1,<1",
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
@@ -41,4 +46,5 @@ python_version = "3.12"
 strict = true
 
 [tool.pytest.ini_options]
+pythonpath = ["."]
 testpaths = ["tests"]

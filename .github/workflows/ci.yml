@@ -29,16 +29,16 @@ jobs:
           enable-cache: true
 
       - name: Install locked dependencies
-        run: uv sync --locked
+        run: uv sync --locked --group sandbox
 
       - name: Lint
-        run: uv run --locked ruff check .
+        run: uv run --locked --group sandbox ruff check .
 
       - name: Check formatting
-        run: uv run --locked ruff format --check .
+        run: uv run --locked --group sandbox ruff format --check .
 
       - name: Type check
-        run: uv run --locked mypy src tests
+        run: uv run --locked --group sandbox mypy src sandbox tests
 
       - name: Test
-        run: uv run --locked pytest
+        run: uv run --locked --group sandbox pytest

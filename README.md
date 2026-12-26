@@ -16,8 +16,9 @@ label retrieval, tracking and cancellation. The deterministic [mapping DSL](docs
 validates JSON configurations, maps requests to dictionaries, detects carrier business errors
 and converts JSON or XML responses into canonical models. Try the offline example after setup.
 
-HTTP transport, signing, sandbox verification, carrier integrations, LangGraph workflows and
-LLM evaluations are planned.
+The standalone [reference carrier](sandbox/docs/reference.md) simulates a shipment lifecycle
+over local HTTP. Carrier clients, signing, automated sandbox verification, real carrier
+integrations, LangGraph workflows and LLM evaluations are planned.
 
 ## Prerequisites
 
@@ -29,16 +30,16 @@ LLM evaluations are planned.
 Install the project and its locked development dependencies:
 
 ```bash
-uv sync --locked
+uv sync --locked --group sandbox
 ```
 
 Run the deterministic verification suite:
 
 ```bash
-uv run --locked ruff check .
-uv run --locked ruff format --check .
-uv run --locked mypy src tests
-uv run --locked pytest
+uv run --locked --group sandbox ruff check .
+uv run --locked --group sandbox ruff format --check .
+uv run --locked --group sandbox mypy src sandbox tests
+uv run --locked --group sandbox pytest
 ```
 
 ## License
