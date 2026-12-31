@@ -2,7 +2,7 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 from threading import Lock
 
-from sandbox.mock_carriers.schemas import ShipmentRequest
+from sandbox.mock_carriers.schemas import ShipmentFields
 
 
 class Failure(StrEnum):
@@ -31,7 +31,7 @@ class Shipment:
 @dataclass
 class _Record:
     snapshot: Shipment
-    submission: ShipmentRequest
+    submission: ShipmentFields
 
 
 class ShipmentStore:
@@ -41,7 +41,7 @@ class ShipmentStore:
         self._by_tracking: dict[str, _Record] = {}
         self._lock = Lock()
 
-    def create(self, body: ShipmentRequest) -> Shipment:
+    def create(self, body: ShipmentFields) -> Shipment:
         submission = body.model_copy(deep=True)
         with self._lock:
             sequence = len(self._by_id) + 1

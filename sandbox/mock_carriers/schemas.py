@@ -24,11 +24,14 @@ class Package(BaseModel, extra="forbid"):
     height_cm: Measurement
 
 
-class ShipmentRequest(BaseModel, extra="forbid"):
+class ShipmentFields(BaseModel, extra="forbid"):
     client_reference: Nonblank
     service_code: Nonblank
     sender: Address
     consignee: Address
+
+
+class ShipmentRequest(ShipmentFields):
     packages: Annotated[list[Package], Field(min_length=1)]
 
 
