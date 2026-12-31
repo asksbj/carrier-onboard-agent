@@ -1,6 +1,6 @@
-"""HTTP rules shared by the identical portions of Reference and Drift."""
+"""Shared HTTP behavior for carriers using the standard JSON contract."""
 
-from collections.abc import Callable, Coroutine
+from collections.abc import Callable, Coroutine, Mapping, Sequence
 from typing import Any, Literal
 
 from fastapi import APIRouter, Request, Response
@@ -80,7 +80,15 @@ def business_error(reason: Failure) -> JSONResponse:
             return error(409, reason, "Identifiers refer to different shipments.")
 
 
-def register_lifecycle(router: APIRouter, store: ShipmentStore) -> None:
+type History = Sequence[Mapping[str, str | int]]
+
+
+def register_lifecycle(
+    router: APIRouter,
+    store: ShipmentStore,
+    *,
+    history: Callable[[Shipment], History] = lambda shipment: shipment.history,
+) -> None:
     @router.get("/shipments/{shipment_id}/label/{label_format}")
     def label(shipment_id: str, label_format: Literal["PDF", "PNG", "ZPL"]) -> JSONResponse:
         shipment = store.label(shipment_id)
@@ -99,9 +107,9 @@ def register_lifecycle(router: APIRouter, store: ShipmentStore) -> None:
         shipment = store.track(tracking_number)
         if isinstance(shipment, Failure):
             return business_error(shipment)
-        history = shipment.history
+        events = history(shipment)
         return JSONResponse(
-            {"tracking": shipment.tracking, "state": history[-1]["status"], "history": history}
+            {"tracking": shipment.tracking, "state": events[-1]["status"], "history": events}
         )
 
     @router.post("/cancellations")
