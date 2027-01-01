@@ -16,8 +16,8 @@ label retrieval, tracking and cancellation. The deterministic [mapping DSL](docs
 validates JSON configurations, maps requests to dictionaries, detects carrier business errors
 and converts JSON or XML responses into canonical models. Try the offline example after setup.
 
-The standalone [reference carrier](sandbox/docs/reference.md) simulates a shipment lifecycle
-over local HTTP. Carrier clients, signing, automated sandbox verification, real carrier
+The local HTTP sandbox provides seven independent [mock carrier APIs](sandbox/docs/) for
+shipment creation, labels, tracking and cancellation. Carrier clients, request signing, automated sandbox verification, real carrier
 integrations, LangGraph workflows and LLM evaluations are planned.
 
 ## Prerequisites
