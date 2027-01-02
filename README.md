@@ -42,6 +42,15 @@ uv run --locked --group sandbox mypy src sandbox tests
 uv run --locked --group sandbox pytest
 ```
 
+Run the seven-carrier mapping integration tests on their own with
+
+```bash
+uv run --locked --group sandbox pytest tests/test_sandbox_mapping_integration.py
+```
+
+These offline tests map canonical requests, call the sandbox endpoints in-process via ASGI,
+and check canonical responses and blocking detector outcomes.
+
 ## License
 
 Licensed under the [Apache License 2.0](LICENSE).
